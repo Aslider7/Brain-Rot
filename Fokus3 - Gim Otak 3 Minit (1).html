@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F19" />
+  <title>Fokus3 — Gim Otak 3 Minit</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ========================================================================== */
+    :root {
+      --bg-base: #0B0F19;
+      --bg-card: #151C2C;
+      --bg-card-hover: #1C253A;
+      --border-subtle: #1E293B;
+      --border-focus: #334155;
+
+      --accent-emerald: #10B981;
+      --accent-emerald-glow: rgba(16, 185, 129, 0.28);
+      --accent-cyan: #06B6D4;
+      --accent-cyan-glow: rgba(6, 182, 212, 0.30);
+      --accent-amber: #F59E0B;
+      --accent-crimson: #EF4444;
+      --accent-crimson-glow: rgba(239, 68, 68, 0.28);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 9999px;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(6, 182, 212, 0.08), transparent 45%);
+    }
+
+    /* Main Mobile-First Container */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px 22px;
+      position: relative;
+    }
+
+    /* ==========================================================================
+       HEADER BAR
+       ========================================================================== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent-emerald), var(--accent-cyan));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px var(--accent-emerald-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 17px;
+      height: 17px;
+      color: #061318;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.muted {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    /* Segmented Pill Toggle (BM / EN) */
+    .lang-toggle {
+      display: flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      letter-spacing: 0.03em;
+    }
+
+    .lang-btn.active {
+      background: var(--border-subtle);
+      color: var(--text-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ==========================================================================
+       SCREENS & TRANSITIONS
+       ========================================================================== */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      animation: fadeSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake {
+      animation: shake 0.32s ease;
+    }
+
+    /* ==========================================================================
+       HOME SCREEN (BENTO LAYOUT)
+       ========================================================================== */
+    .hero {
+      margin-bottom: 18px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 10px;
+    }
+
+    .hero h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .bento-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .bento-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .bento-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .bento-num.c1 {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .bento-num.c2 {
+      background: rgba(6, 182, 212, 0.14);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+    .bento-num.c3 {
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .bento-info h3 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .bento-info p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Duration Selector Pill */
+    .mode-selector-wrap {
+      margin-top: auto;
+      margin-bottom: 14px;
+    }
+
+    .mode-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .mode-pill {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: #1E293B;
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Primary & Secondary Buttons */
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #052016;
+      background: linear-gradient(135deg, #10B981, #34D399);
+      box-shadow: 0 8px 24px var(--accent-emerald-glow);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+      background: var(--bg-card-hover);
+    }
+
+    /* ==========================================================================
+       ROUND INTRO / TRANSITION SCREEN
+       ========================================================================== */
+    .intro-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+      padding-bottom: 24px;
+    }
+
+    .intro-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .intro-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+    }
+
+    .intro-card h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .intro-rule {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      max-width: 300px;
+    }
+
+    .countdown-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid rgba(16, 185, 129, 0.25);
+      border-top-color: var(--accent-emerald);
+      display: grid;
+      place-items: center;
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--accent-emerald);
+      margin: 6px 0;
+    }
+
+    /* ==========================================================================
+       ACTIVE GAME HUD
+       ========================================================================== */
+    .game-hud {
+      margin-bottom: 14px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+    }
+
+    .hud-round {
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat-chip.score { color: var(--accent-emerald); }
+    .stat-chip.streak { color: var(--accent-amber); }
+
+    .timer-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-card);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
+      border-radius: var(--radius-pill);
+      transition: width 0.1s linear;
+    }
+
+    .timer-fill.low {
+      background: linear-gradient(90deg, var(--accent-amber), var(--accent-crimson));
+    }
+
+    /* Shared Game Area */
+    .game-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .drill-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .drill-panel.active {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       ROUND 1: STROOP COLOR TEST
+       ========================================================================== */
+    .stroop-prompt-card {
+      flex: 1;
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      margin-bottom: 18px;
+      text-align: center;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .stroop-prompt-card.flash-ok {
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 28px var(--accent-emerald-glow);
+    }
+
+    .stroop-prompt-card.flash-err {
+      border-color: var(--accent-crimson);
+      box-shadow: 0 0 28px var(--accent-crimson-glow);
+    }
+
+    .stroop-hint {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .stroop-word {
+      font-size: 2.75rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .stroop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-bottom: 6px;
+    }
+
+    .stroop-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 20px 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .stroop-btn:active {
+      transform: scale(0.96);
+      background: var(--bg-card-hover);
+    }
+
+    .color-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       ROUND 2: GRID MATRIX MEMORY
+       ========================================================================== */
+    .matrix-header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .matrix-status {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .matrix-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .matrix-board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 18px;
+    }
+
+    .matrix-grid {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      gap: 10px;
+    }
+
+    .matrix-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .matrix-tile:active {
+      transform: scale(0.95);
+    }
+
+    .matrix-tile.lit {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+      border-color: #67E8F9;
+      box-shadow: 0 0 20px var(--accent-cyan-glow);
+    }
+
+    .matrix-tile.found {
+      background: var(--accent-emerald);
+      border-color: #6EE7B7;
+      box-shadow: 0 0 16px var(--accent-emerald-glow);
+    }
+
+    .matrix-tile.wrong {
+      background: var(--accent-crimson);
+      border-color: #FCA5A5;
+      box-shadow: 0 0 18px var(--accent-crimson-glow);
+    }
+
+    .matrix-tile.missed {
+      background: rgba(6, 182, 212, 0.35);
+      border-color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       ROUND 3: SCHULTE TABLE RAPID SCAN
+       ========================================================================== */
+    .schulte-target-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .schulte-target-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .schulte-target-num {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      min-width: 48px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+    }
+
+    .schulte-board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 14px;
+    }
+
+    .schulte-grid {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .schulte-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      color: var(--text-primary);
+      font-size: 1.35rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .schulte-tile:active {
+      transform: scale(0.94);
+    }
+
+    .schulte-tile.done {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.28);
+      color: rgba(16, 185, 129, 0.55);
+    }
+
+    .schulte-tile.err {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--accent-crimson);
+      color: #FCA5A5;
+    }
+
+    /* ==========================================================================
+       RESULTS SCREEN
+       ========================================================================== */
+    .result-hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px 18px;
+      text-align: center;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-rank-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 10px;
+    }
+
+    .rank-low { background: rgba(239, 68, 68, 0.15); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .rank-midlow { background: rgba(245, 158, 11, 0.15); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .rank-midhigh { background: rgba(6, 182, 212, 0.15); color: #67E8F9; border: 1px solid rgba(6, 182, 212, 0.3); }
+    .rank-high { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.35); }
+
+    .result-score-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .result-score-val {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      margin: 4px 0 6px;
+      background: linear-gradient(135deg, #F8FAFC, #94A3B8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .result-rank-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .breakdown-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .breakdown-left h4 {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .breakdown-left span {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .breakdown-right {
+      text-align: right;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--accent-emerald);
+    }
+
+    .result-actions {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="top-bar">
+      <div class="brand" id="brandHomeBtn" title="Fokus3">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <span>Fokus3</span>
+      </div>
+
+      <div class="top-controls">
+        <!-- Sound Mute Toggle -->
+        <button class="icon-btn" id="muteBtn" aria-label="Toggle Sound">
+          <svg id="soundOnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Bilingual Segmented Pill Toggle -->
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="bm">BM</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <main class="screen active" id="screenHome">
+      <section class="hero">
+        <div class="hero-badge" data-i18n="heroBadge">Anti-Brainrot • Gim Otak</div>
+        <h1 data-i18n="heroTitle">Reset Fokus Otak Dalam 3 Minit.</h1>
+        <p data-i18n="heroDesc">Ganti tabiat scroll tanpa henti dengan 3 latihan pantas untuk tajamkan semula tumpuan dan memori anda.</p>
+      </section>
+
+      <section class="bento-stack">
+        <div class="bento-card">
+          <div class="bento-num c1">01</div>
+          <div class="bento-info">
+            <h3 data-i18n="r1Title">Ujian Fokus Warna</h3>
+            <p data-i18n="r1Desc">Latih kawalan impuls melalui ujian Stroop pantas.</p>
+          </div>
+        </div>
+        <div class="bento-card">
+          <div class="bento-num c2">02</div>
+          <div class="bento-info">
+            <h3 data-i18n="r2Title">Memori Corak</h3>
+            <p data-i18n="r2Desc">Ingat kedudukan petak bercahaya untuk kuatkan memori.</p>
+          </div>
+        </div>
+        <div class="bento-card">
+          <div class="bento-num c3">03</div>
+          <div class="bento-info">
+            <h3 data-i18n="r3Title">Imbasan Pantas</h3>
+            <p data-i18n="r3Desc">Cari nombor 1–16 secara berturutan sepantas mungkin.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="mode-selector-wrap">
+        <div class="mode-label" data-i18n="durationLabel">Tempoh Sesi</div>
+        <div class="mode-pill">
+          <button class="mode-btn active" data-mode="standard" data-i18n="modeStandard">Standard (3 Min)</button>
+          <button class="mode-btn" data-mode="quick" data-i18n="modeQuick">Uji Pantas (45s)</button>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="startBtn">
+        <span data-i18n="startCta">Mula Reset 3 Minit</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </main>
+
+    <!-- ==================== SCREEN 2: ROUND INTRO ==================== -->
+    <section class="screen" id="screenIntro">
+      <div class="intro-wrap">
+        <div class="intro-card">
+          <div class="intro-pill" id="introRoundBadge">PUSINGAN 1 / 3</div>
+          <h2 id="introTitle">Ujian Fokus Warna</h2>
+          <p class="intro-rule" id="introRule">Pilih WARNA TULISAN, bukan perkataan yang ditulis.</p>
+          <div class="countdown-ring" id="introCountdown">3</div>
+        </div>
+        <button class="btn-primary" id="introSkipBtn" data-i18n="goNow">Mula Sekarang</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: ACTIVE GAME ==================== -->
+    <section class="screen" id="screenGame">
+      <!-- Shared Game HUD -->
+      <div class="game-hud">
+        <div class="hud-top">
+          <div class="hud-round" id="hudRoundText">Pusingan 1/3</div>
+          <div class="hud-stats">
+            <div class="stat-chip streak" id="hudStreak">🔥 0</div>
+            <div class="stat-chip score" id="hudScore">0 pts</div>
+          </div>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+
+      <div class="game-stage">
+        <!-- DRILL 1: STROOP -->
+        <div class="drill-panel" id="panelStroop">
+          <div class="stroop-prompt-card" id="stroopCard">
+            <div class="stroop-hint" data-i18n="stroopHint">Pilih WARNA TULISAN, bukan perkataan</div>
+            <div class="stroop-word" id="stroopWord">MERAH</div>
+          </div>
+          <div class="stroop-grid" id="stroopGrid">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- DRILL 2: GRID MATRIX -->
+        <div class="drill-panel" id="panelMatrix">
+          <div class="matrix-header">
+            <div class="matrix-status" id="matrixStatus">Perhatikan corak...</div>
+            <div class="matrix-sub" id="matrixSub">Tahap 1 • 3 petak</div>
+          </div>
+          <div class="matrix-board-wrap">
+            <div class="matrix-grid" id="matrixGrid"></div>
+          </div>
+        </div>
+
+        <!-- DRILL 3: SCHULTE TABLE -->
+        <div class="drill-panel" id="panelSchulte">
+          <div class="schulte-target-bar">
+            <div class="schulte-target-label" data-i18n="findNumber">Cari Nombor</div>
+            <div class="schulte-target-num" id="schulteTarget">1</div>
+          </div>
+          <div class="schulte-board-wrap">
+            <div class="schulte-grid" id="schulteGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: RESULTS ==================== -->
+    <section class="screen" id="screenResult">
+      <div class="result-hero">
+        <div class="result-rank-badge rank-high" id="resRankBadge">TAHAP KETAJAMAN OTAK</div>
+        <div class="result-score-label" data-i18n="totalScore">Jumlah Skor</div>
+        <div class="result-score-val" id="resTotalScore">0</div>
+        <div class="result-rank-title" id="resRankTitle">Fokus Mantap</div>
+      </div>
+
+      <div class="breakdown-list">
+        <div class="breakdown-card">
+          <div class="breakdown-left">
+            <h4 data-i18n="r1Title">Ujian Fokus Warna</h4>
+            <span id="resR1Sub">0 betul • 0% ketepatan</span>
+          </div>
+          <div class="breakdown-right" id="resR1Pts">+0</div>
+        </div>
+
+        <div class="breakdown-card">
+          <div class="breakdown-left">
+            <h4 data-i18n="r2Title">Memori Corak</h4>
+            <span id="resR2Sub">0 corak • Tahap Maks 1</span>
+          </div>
+          <div class="breakdown-right" id="resR2Pts">+0</div>
+        </div>
+
+        <div class="breakdown-card">
+          <div class="breakdown-left">
+            <h4 data-i18n="r3Title">Imbasan Pantas</h4>
+            <span id="resR3Sub">0 nombor • 0 papan siap</span>
+          </div>
+          <div class="breakdown-right" id="resR3Pts">+0</div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn-primary" id="playAgainBtn" data-i18n="playAgain">Main Semula</button>
+        <button class="btn-secondary" id="homeBtn" data-i18n="backHome">Utama</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. BILINGUAL DICTIONARY (BM / EN)
+       ========================================================================== */
+    const I18N = {
+      bm: {
+        heroBadge: "Anti-Brainrot • Gim Otak",
+        heroTitle: "Reset Fokus Otak Dalam 3 Minit.",
+        heroDesc: "Ganti tabiat scroll tanpa henti dengan 3 latihan pantas untuk tajamkan semula tumpuan dan memori anda.",
+        r1Title: "Ujian Fokus Warna",
+        r1Desc: "Latih kawalan impuls melalui ujian Stroop pantas.",
+        r2Title: "Memori Corak",
+        r2Desc: "Ingat kedudukan petak bercahaya untuk kuatkan memori.",
+        r3Title: "Imbasan Pantas",
+        r3Desc: "Cari nombor 1–16 secara berturutan sepantas mungkin.",
+        durationLabel: "Tempoh Sesi",
+        modeStandard: "Standard (3 Min)",
+        modeQuick: "Uji Pantas (45s)",
+        startCta: "Mula Reset 3 Minit",
+        startCtaQuick: "Mula Uji Pantas (45s)",
+        goNow: "Mula Sekarang",
+        roundOf: (n) => `PUSINGAN ${n} / 3`,
+        hudRound: (n) => `Pusingan ${n}/3`,
+        r1Rule: "Pilih WARNA TULISAN, bukan perkataan yang ditulis.",
+        r2Rule: "Ingat petak yang menyala dan tekan semula kedudukannya.",
+        r3Rule: "Tekan nombor 1 hingga 16 mengikut turutan sepantas mungkin.",
+        stroopHint: "Pilih WARNA TULISAN, bukan perkataan",
+        matrixWatch: "Perhatikan corak...",
+        matrixTap: "Giliran anda! Tekan petak tadi.",
+        matrixNice: "Cemerlang! Seterusnya...",
+        matrixOops: "Salah! Lihat corak sebenar.",
+        matrixSub: (lvl, count) => `Tahap ${lvl} • ${count} petak`,
+        findNumber: "Cari Nombor",
+        totalScore: "Jumlah Skor",
+        rankBadge: "TAHAP KETAJAMAN OTAK",
+        ranks: {
+          low: "Otak Berkabut",
+          midlow: "Masih Mamai",
+          midhigh: "Fokus Mantap",
+          high: "Mod Sniper"
+        },
+        r1Breakdown: (ok, acc) => `${ok} betul • ${acc}% ketepatan`,
+        r2Breakdown: (cleared, maxLvl) => `${cleared} corak • Tahap Maks ${maxLvl}`,
+        r3Breakdown: (nums, boards) => `${nums} nombor • ${boards} papan siap`,
+        playAgain: "Main Semula",
+        backHome: "Utama",
+        colors: {
+          red: "MERAH",
+          blue: "BIRU",
+          green: "HIJAU",
+          yellow: "KUNING"
+        }
+      },
+      en: {
+        heroBadge: "Anti-Brainrot • Brain Gym",
+        heroTitle: "Reset Your Focus in 3 Minutes.",
+        heroDesc: "Replace mindless doomscrolling with 3 rapid drills designed to sharpen attention and working memory.",
+        r1Title: "Color Focus",
+        r1Desc: "Train impulse control with a fast-paced Stroop test.",
+        r2Title: "Pattern Matrix",
+        r2Desc: "Memorize glowing grid tiles to boost working memory.",
+        r3Title: "Rapid Scan",
+        r3Desc: "Find and tap numbers 1–16 in order as fast as possible.",
+        durationLabel: "Session Duration",
+        modeStandard: "Standard (3 Min)",
+        modeQuick: "Quick Test (45s)",
+        startCta: "Start 3-Min Reset",
+        startCtaQuick: "Start Quick Test (45s)",
+        goNow: "Start Now",
+        roundOf: (n) => `ROUND ${n} / 3`,
+        hudRound: (n) => `Round ${n}/3`,
+        r1Rule: "Tap the INK COLOR of the text, not the word itself.",
+        r2Rule: "Memorize the glowing tiles, then tap them back.",
+        r3Rule: "Tap numbers 1 through 16 in sequential order quickly.",
+        stroopHint: "Tap the INK COLOR, not the word",
+        matrixWatch: "Watch the pattern...",
+        matrixTap: "Your turn! Tap the tiles.",
+        matrixNice: "Nice! Next pattern...",
+        matrixOops: "Missed! Showing pattern.",
+        matrixSub: (lvl, count) => `Level ${lvl} • ${count} tiles`,
+        findNumber: "Find Number",
+        totalScore: "Total Score",
+        rankBadge: "BRAIN SHARPNESS RANK",
+        ranks: {
+          low: "Foggy Brain",
+          midlow: "Warming Up",
+          midhigh: "Sharp Mind",
+          high: "Sniper Mode"
+        },
+        r1Breakdown: (ok, acc) => `${ok} correct • ${acc}% accuracy`,
+        r2Breakdown: (cleared, maxLvl) => `${cleared} cleared • Max Level ${maxLvl}`,
+        r3Breakdown: (nums, boards) => `${nums} scanned • ${boards} boards`,
+        playAgain: "Play Again",
+        backHome: "Home",
+        colors: {
+          red: "RED",
+          blue: "BLUE",
+          green: "GREEN",
+          yellow: "YELLOW"
+        }
+      }
+    };
+
+    const STROOP_COLORS = [
+      { id: "red", hex: "#EF4444" },
+      { id: "blue", hex: "#38BDF8" },
+      { id: "green", hex: "#10B981" },
+      { id: "yellow", hex: "#FACC15" }
+    ];
+
+    /* ==========================================================================
+       2. SOUND & HAPTIC ENGINE (Web Audio API)
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      play(type) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === "click") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.start(now);
+            osc.stop(now + 0.06);
+          } else if (type === "ok") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(580, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (type === "err") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.14);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } else if (type === "level") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.07);
+            osc.frequency.setValueAtTime(783.99, now + 0.14);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.start(now);
+            osc.stop(now + 0.27);
+          }
+        } catch (e) {
+          // Ignore audio errors gracefully
+        }
+      },
+      vibrate(pattern) {
+        if (!this.muted && navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (e) {}
+        }
+      }
+    };
+
+    /* ==========================================================================
+       3. APP STATE & TIMER MANAGEMENT
+       ========================================================================== */
+    const state = {
+      lang: "bm",
+      mode: "standard", // 'standard' (60s/round) | 'quick' (15s/round)
+      currentScreen: "home",
+      currentRound: 1, // 1, 2, 3
+      totalScore: 0,
+      streak: 0,
+
+      // Timers (always cleared on transitions)
+      introInterval: null,
+      roundInterval: null,
+      pendingTimeouts: [],
+
+      // Round 1 (Stroop) metrics
+      r1: { correct: 0, attempts: 0, score: 0, targetColorId: null, wordColorId: null },
+
+      // Round 2 (Matrix) metrics
+      r2: { cleared: 0, level: 1, maxLevel: 1, score: 0, gridSize: 3, targetSet: new Set(), foundSet: new Set(), locked: true },
+
+      // Round 3 (Schulte) metrics
+      r3: { scanned: 0, boards: 0, score: 0, nextTarget: 1 }
+    };
+
+    function getRoundDurationSec() {
+      return state.mode === "quick" ? 15 : 60;
+    }
+
+    function addTimeout(fn, delay) {
+      const id = setTimeout(() => {
+        state.pendingTimeouts = state.pendingTimeouts.filter((t) => t !== id);
+        fn();
+      }, delay);
+      state.pendingTimeouts.push(id);
+      return id;
+    }
+
+    function clearAllTimers() {
+      if (state.introInterval) {
+        clearInterval(state.introInterval);
+        state.introInterval = null;
+      }
+      if (state.roundInterval) {
+        clearInterval(state.roundInterval);
+        state.roundInterval = null;
+      }
+      state.pendingTimeouts.forEach((id) => clearTimeout(id));
+      state.pendingTimeouts = [];
+    }
+
+    /* ==========================================================================
+       4. DOM REFERENCES & TRANSLATION
+       ========================================================================== */
+    const screens = {
+      home: document.getElementById("screenHome"),
+      intro: document.getElementById("screenIntro"),
+      game: document.getElementById("screenGame"),
+      result: document.getElementById("screenResult")
+    };
+
+    function showScreen(name) {
+      state.currentScreen = name;
+      Object.entries(screens).forEach(([key, el]) => {
+        el.classList.toggle("active", key === name);
+      });
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang === "bm" ? "ms" : "en";
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (typeof t[key] === "string") {
+          el.textContent = t[key];
+        }
+      });
+
+      // Dynamic CTA text based on duration mode
+      const startSpan = document.querySelector("#startBtn span");
+      if (startSpan) {
+        startSpan.textContent = state.mode === "quick" ? t.startCtaQuick : t.startCta;
+      }
+
+      // Refresh active screen dynamic labels if needed
+      if (state.currentScreen === "intro") {
+        updateIntroTexts();
+      } else if (state.currentScreen === "game") {
+        document.getElementById("hudRoundText").textContent = t.hudRound(state.currentRound);
+        if (state.currentRound === 1) {
+          renderStroopButtons();
+          if (state.r1.wordColorId) {
+            document.getElementById("stroopWord").textContent = t.colors[state.r1.wordColorId];
+          }
+        } else if (state.currentRound === 2) {
+          const tileCount = getMatrixConfig(state.r2.level).tiles;
+          document.getElementById("matrixSub").textContent = t.matrixSub(state.r2.level, tileCount);
+        }
+      } else if (state.currentScreen === "result") {
+        renderResults();
+      }
+    }
+
+    /* ==========================================================================
+       5. SESSION FLOW
+       ========================================================================== */
+    function startNewSession() {
+      clearAllTimers();
+      SoundFX.play("click");
+
+      state.totalScore = 0;
+      state.streak = 0;
+      state.currentRound = 1;
+
+      state.r1 = { correct: 0, attempts: 0, score: 0, targetColorId: null, wordColorId: null };
+      state.r2 = { cleared: 0, level: 1, maxLevel: 1, score: 0, gridSize: 3, targetSet: new Set(), foundSet: new Set(), locked: true };
+      state.r3 = { scanned: 0, boards: 0, score: 0, nextTarget: 1 };
+
+      startRoundIntro(1);
+    }
+
+    function updateIntroTexts() {
+      const t = I18N[state.lang];
+      const n = state.currentRound;
+      document.getElementById("introRoundBadge").textContent = t.roundOf(n);
+      document.getElementById("introTitle").textContent = t[`r${n}Title`];
+      document.getElementById("introRule").textContent = t[`r${n}Rule`];
+    }
+
+    function startRoundIntro(roundNum) {
+      clearAllTimers();
+      state.currentRound = roundNum;
+      updateIntroTexts();
+      showScreen("intro");
+
+      let count = 3;
+      const cdEl = document.getElementById("introCountdown");
+      cdEl.textContent = count;
+
+      state.introInterval = setInterval(() => {
+        count--;
+        if (count <= 0) {
+          clearAllTimers();
+          launchRound(roundNum);
+        } else {
+          cdEl.textContent = count;
+          SoundFX.play("click");
+        }
+      }, 1000);
+    }
+
+    function updateHUD() {
+      const t = I18N[state.lang];
+      document.getElementById("hudRoundText").textContent = t.hudRound(state.currentRound);
+      document.getElementById("hudScore").textContent = `${state.totalScore} pts`;
+      document.getElementById("hudStreak").textContent = `🔥 ${state.streak}`;
+    }
+
+    function launchRound(roundNum) {
+      clearAllTimers();
+      showScreen("game");
+      updateHUD();
+
+      // Toggle active drill panel
+      document.getElementById("panelStroop").classList.toggle("active", roundNum === 1);
+      document.getElementById("panelMatrix").classList.toggle("active", roundNum === 2);
+      document.getElementById("panelSchulte").classList.toggle("active", roundNum === 3);
+
+      // Initialize specific drill
+      if (roundNum === 1) initStroop();
+      if (roundNum === 2) initMatrix();
+      if (roundNum === 3) initSchulte();
+
+      // Start smooth countdown progress bar
+      const durationMs = getRoundDurationSec() * 1000;
+      const startTime = Date.now();
+      const fillEl = document.getElementById("timerFill");
+      fillEl.style.width = "100%";
+      fillEl.classList.remove("low");
+
+      state.roundInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const remaining = Math.max(0, durationMs - elapsed);
+        const pct = (remaining / durationMs) * 100;
+        fillEl.style.width = `${pct}%`;
+
+        if (pct < 25) {
+          fillEl.classList.add("low");
+        }
+
+        if (remaining <= 0) {
+          clearAllTimers();
+          SoundFX.play("level");
+          if (roundNum < 3) {
+            startRoundIntro(roundNum + 1);
+          } else {
+            finishSession();
+          }
+        }
+      }, 60);
+    }
+
+    /* ==========================================================================
+       6. ROUND 1: STROOP COLOR TEST
+       ========================================================================== */
+    function renderStroopButtons() {
+      const t = I18N[state.lang];
+      const grid = document.getElementById("stroopGrid");
+      grid.innerHTML = "";
+      STROOP_COLORS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = "stroop-btn";
+        btn.innerHTML = `<span class="color-dot" style="background:${c.hex};"></span><span>${t.colors[c.id]}</span>`;
+        btn.addEventListener("click", () => handleStroopAnswer(c.id));
+        grid.appendChild(btn);
+      });
+    }
+
+    function nextStroopPrompt() {
+      const t = I18N[state.lang];
+      // Pick ink color
+      const inkObj = STROOP_COLORS[Math.floor(Math.random() * STROOP_COLORS.length)];
+      // Pick conflicting word (80% conflict rate for real Stroop challenge)
+      let wordObj = STROOP_COLORS[Math.floor(Math.random() * STROOP_COLORS.length)];
+      if (Math.random() < 0.85) {
+        const others = STROOP_COLORS.filter((c) => c.id !== inkObj.id);
+        wordObj = others[Math.floor(Math.random() * others.length)];
+      }
+
+      state.r1.targetColorId = inkObj.id;
+      state.r1.wordColorId = wordObj.id;
+
+      const wordEl = document.getElementById("stroopWord");
+      wordEl.textContent = t.colors[wordObj.id];
+      wordEl.style.color = inkObj.hex;
+    }
+
+    function initStroop() {
+      renderStroopButtons();
+      nextStroopPrompt();
+    }
+
+    function handleStroopAnswer(selectedId) {
+      const card = document.getElementById("stroopCard");
+      state.r1.attempts++;
+
+      card.classList.remove("flash-ok", "flash-err", "shake");
+      void card.offsetWidth; // trigger reflow
+
+      if (selectedId === state.r1.targetColorId) {
+        state.r1.correct++;
+        state.streak++;
+        const pts = 20 + Math.min(state.streak * 2, 20);
+        state.r1.score += pts;
+        state.totalScore += pts;
+        card.classList.add("flash-ok");
+        SoundFX.play("ok");
+        SoundFX.vibrate(15);
+      } else {
+        state.streak = 0;
+        card.classList.add("flash-err", "shake");
+        SoundFX.play("err");
+        SoundFX.vibrate([30, 30, 30]);
+      }
+
+      updateHUD();
+      addTimeout(() => {
+        card.classList.remove("flash-ok", "flash-err");
+      }, 180);
+      nextStroopPrompt();
+    }
+
+    /* ==========================================================================
+       7. ROUND 2: GRID MATRIX MEMORY
+       ========================================================================== */
+    function getMatrixConfig(level) {
+      // Smooth scaling: 3x3 (3->4->5 tiles), then 4x4 (5->6->7 tiles)
+      if (level === 1) return { size: 3, tiles: 3 };
+      if (level === 2) return { size: 3, tiles: 4 };
+      if (level === 3) return { size: 3, tiles: 5 };
+      if (level === 4) return { size: 4, tiles: 5 };
+      if (level === 5) return { size: 4, tiles: 6 };
+      return { size: 4, tiles: 7 };
+    }
+
+    function initMatrix() {
+      state.r2.level = 1;
+      state.r2.maxLevel = 1;
+      buildMatrixPattern();
+    }
+
+    function buildMatrixPattern() {
+      const t = I18N[state.lang];
+      const cfg = getMatrixConfig(state.r2.level);
+      state.r2.gridSize = cfg.size;
+      state.r2.targetSet = new Set();
+      state.r2.foundSet = new Set();
+      state.r2.locked = true;
+
+      const totalCells = cfg.size * cfg.size;
+      while (state.r2.targetSet.size < cfg.tiles) {
+        state.r2.targetSet.add(Math.floor(Math.random() * totalCells));
+      }
+
+      document.getElementById("matrixStatus").textContent = t.matrixWatch;
+      document.getElementById("matrixSub").textContent = t.matrixSub(state.r2.level, cfg.tiles);
+
+      const grid = document.getElementById("matrixGrid");
+      grid.style.gridTemplateColumns = `repeat(${cfg.size}, 1fr)`;
+      grid.innerHTML = "";
+
+      for (let i = 0; i < totalCells; i++) {
+        const tile = document.createElement("button");
+        tile.className = "matrix-tile";
+        tile.dataset.idx = i;
+        if (state.r2.targetSet.has(i)) {
+          tile.classList.add("lit");
+        }
+        tile.addEventListener("click", () => handleMatrixTap(i, tile));
+        grid.appendChild(tile);
+      }
+
+      // Hide pattern after 1.4 seconds
+      addTimeout(() => {
+        grid.querySelectorAll(".matrix-tile").forEach((el) => el.classList.remove("lit"));
+        state.r2.locked = false;
+        document.getElementById("matrixStatus").textContent = I18N[state.lang].matrixTap;
+      }, 1400);
+    }
+
+    function handleMatrixTap(idx, tileEl) {
+      if (state.r2.locked) return;
+      if (state.r2.foundSet.has(idx)) return;
+
+      const t = I18N[state.lang];
+      const grid = document.getElementById("matrixGrid");
+
+      if (state.r2.targetSet.has(idx)) {
+        state.r2.foundSet.add(idx);
+        tileEl.classList.add("found");
+        SoundFX.play("ok");
+        SoundFX.vibrate(12);
+
+        if (state.r2.foundSet.size === state.r2.targetSet.size) {
+          // Pattern completed!
+          state.r2.locked = true;
+          state.r2.cleared++;
+          state.streak++;
+          const pts = 50 + state.r2.level * 15;
+          state.r2.score += pts;
+          state.totalScore += pts;
+          state.r2.level = Math.min(state.r2.level + 1, 6);
+          state.r2.maxLevel = Math.max(state.r2.maxLevel, state.r2.level);
+
+          updateHUD();
+          document.getElementById("matrixStatus").textContent = t.matrixNice;
+          SoundFX.play("level");
+
+          addTimeout(() => buildMatrixPattern(), 650);
+        }
+      } else {
+        // Wrong tile
+        state.r2.locked = true;
+        state.streak = 0;
+        tileEl.classList.add("wrong");
+        grid.classList.add("shake");
+        SoundFX.play("err");
+        SoundFX.vibrate([35, 30, 35]);
+        updateHUD();
+
+        // Briefly reveal missed tiles
+        document.getElementById("matrixStatus").textContent = t.matrixOops;
+        grid.querySelectorAll(".matrix-tile").forEach((el) => {
+          const i = Number(el.dataset.idx);
+          if (state.r2.targetSet.has(i) && !state.r2.foundSet.has(i)) {
+            el.classList.add("missed");
+          }
+        });
+
+        addTimeout(() => {
+          grid.classList.remove("shake");
+          buildMatrixPattern();
+        }, 900);
+      }
+    }
+
+    /* ==========================================================================
+       8. ROUND 3: SCHULTE TABLE RAPID SCAN
+       ========================================================================== */
+    function initSchulte() {
+      buildSchulteBoard();
+    }
+
+    function buildSchulteBoard() {
+      state.r3.nextTarget = 1;
+      document.getElementById("schulteTarget").textContent = "1";
+
+      // Fisher-Yates shuffle 1..16
+      const nums = Array.from({ length: 16 }, (_, i) => i + 1);
+      for (let i = nums.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [nums[i], nums[j]] = [nums[j], nums[i]];
+      }
+
+      const grid = document.getElementById("schulteGrid");
+      grid.innerHTML = "";
+
+      nums.forEach((num) => {
+        const btn = document.createElement("button");
+        btn.className = "schulte-tile";
+        btn.textContent = num;
+        btn.addEventListener("click", () => handleSchulteTap(num, btn));
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleSchulteTap(num, btnEl) {
+      if (num < state.r3.nextTarget) return; // already cleared
+
+      if (num === state.r3.nextTarget) {
+        btnEl.classList.add("done");
+        state.r3.scanned++;
+        state.streak++;
+        const pts = 15;
+        state.r3.score += pts;
+        state.totalScore += pts;
+        SoundFX.play("ok");
+        SoundFX.vibrate(10);
+
+        if (num === 16) {
+          // Board completed bonus!
+          state.r3.boards++;
+          state.r3.score += 120;
+          state.totalScore += 120;
+          SoundFX.play("level");
+          updateHUD();
+          addTimeout(() => buildSchulteBoard(), 220);
+        } else {
+          state.r3.nextTarget++;
+          document.getElementById("schulteTarget").textContent = state.r3.nextTarget;
+          updateHUD();
+        }
+      } else {
+        state.streak = 0;
+        btnEl.classList.add("err");
+        SoundFX.play("err");
+        SoundFX.vibrate(25);
+        updateHUD();
+        addTimeout(() => btnEl.classList.remove("err"), 220);
+      }
+    }
+
+    /* ==========================================================================
+       9. RESULTS & BRAIN SHARPNESS RANK
+       ========================================================================== */
+    function finishSession() {
+      clearAllTimers();
+      renderResults();
+      showScreen("result");
+    }
+
+    function renderResults() {
+      const t = I18N[state.lang];
+      const total = state.totalScore;
+
+      // Scale rank thresholds based on Standard (60s) vs Quick Test (15s)
+      const factor = state.mode === "quick" ? 0.25 : 1;
+      let rankKey = "low";
+      let rankClass = "rank-low";
+
+      if (total >= Math.round(1400 * factor)) {
+        rankKey = "high";
+        rankClass = "rank-high";
+      } else if (total >= Math.round(900 * factor)) {
+        rankKey = "midhigh";
+        rankClass = "rank-midhigh";
+      } else if (total >= Math.round(450 * factor)) {
+        rankKey = "midlow";
+        rankClass = "rank-midlow";
+      }
+
+      const badge = document.getElementById("resRankBadge");
+      badge.textContent = t.rankBadge;
+      badge.className = `result-rank-badge ${rankClass}`;
+
+      document.getElementById("resTotalScore").textContent = total.toLocaleString();
+      document.getElementById("resRankTitle").textContent = t.ranks[rankKey];
+
+      // Round 1 breakdown
+      const acc = state.r1.attempts > 0 ? Math.round((state.r1.correct / state.r1.attempts) * 100) : 0;
+      document.getElementById("resR1Sub").textContent = t.r1Breakdown(state.r1.correct, acc);
+      document.getElementById("resR1Pts").textContent = `+${state.r1.score}`;
+
+      // Round 2 breakdown
+      document.getElementById("resR2Sub").textContent = t.r2Breakdown(state.r2.cleared, state.r2.maxLevel);
+      document.getElementById("resR2Pts").textContent = `+${state.r2.score}`;
+
+      // Round 3 breakdown
+      document.getElementById("resR3Sub").textContent = t.r3Breakdown(state.r3.scanned, state.r3.boards);
+      document.getElementById("resR3Pts").textContent = `+${state.r3.score}`;
+    }
+
+    /* ==========================================================================
+       10. EVENT LISTENERS
+       ========================================================================== */
+    // Language toggle
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        SoundFX.play("click");
+        state.lang = btn.dataset.lang;
+        document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        applyTranslations();
+      });
+    });
+
+    // Sound mute toggle
+    document.getElementById("muteBtn").addEventListener("click", () => {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById("muteBtn").classList.toggle("muted", SoundFX.muted);
+      document.getElementById("soundOnIcon").style.display = SoundFX.muted ? "none" : "block";
+      document.getElementById("soundOffIcon").style.display = SoundFX.muted ? "block" : "none";
+      if (!SoundFX.muted) SoundFX.play("click");
+    });
+
+    // Duration mode selector
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        SoundFX.play("click");
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        applyTranslations();
+      });
+    });
+
+    // Navigation & Start buttons
+    document.getElementById("startBtn").addEventListener("click", startNewSession);
+    document.getElementById("playAgainBtn").addEventListener("click", startNewSession);
+
+    document.getElementById("introSkipBtn").addEventListener("click", () => {
+      SoundFX.play("click");
+      launchRound(state.currentRound);
+    });
+
+    function goHome() {
+      clearAllTimers();
+      SoundFX.play("click");
+      showScreen("home");
+      applyTranslations();
+    }
+
+    document.getElementById("homeBtn").addEventListener("click", goHome);
+    document.getElementById("brandHomeBtn").addEventListener("click", goHome);
+
+    // Initial render
+    applyTranslations();
+  </script>
+</body>
+</html>
